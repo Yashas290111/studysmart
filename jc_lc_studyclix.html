@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyClix Clone - JC & LC Learning</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family: Arial,sans-serif; }
+body { background-color:#f9f9f9; color:#333; }
+header { background-color:#1a73e8; color:white; display:flex; justify-content:space-between; align-items:center; padding:10px 50px; }
+header .logo img { height:50px; }
+nav ul { list-style:none; display:flex; gap:20px; }
+nav ul li a { color:white; text-decoration:none; font-weight:bold; }
+section { padding:40px 20px; text-align:center; }
+.hero { background-color:#e8f0fe; padding:50px 20px; }
+.hero h1 { font-size:2.5rem; margin-bottom:20px; }
+.hero button { padding:10px 20px; font-size:1rem; background-color:#1a73e8; color:white; border:none; border-radius:5px; cursor:pointer; }
+.select-level { margin:20px 0; }
+.select-level button { padding:10px 20px; margin:5px; border:none; border-radius:5px; background-color:#1a73e8; color:white; cursor:pointer; transition:0.2s; }
+.select-level button:hover { background-color:#155cb0; }
+.subject-list, .quiz-list, .pastpapers-list { display:flex; justify-content:center; gap:20px; flex-wrap:wrap; margin-top:20px; }
+.subject-card, .quiz-card, .paper-card { background:white; padding:30px 20px; border-radius:10px; box-shadow:0 0 10px rgba(0,0,0,0.1); cursor:pointer; transition:0.2s; }
+.subject-card:hover, .quiz-card:hover, .paper-card:hover { transform:translateY(-5px); }
+button.option-btn { display:block; margin:10px auto; padding:10px 20px; border:none; border-radius:5px; background-color:#1a73e8; color:white; cursor:pointer; transition:0.2s; }
+button.option-btn:hover { background-color:#155cb0; }
+#quiz-container, #score-container, #chat-container { display:none; max-width:600px; margin:20px auto; background:white; padding:20px; border-radius:10px; box-shadow:0 0 10px rgba(0,0,0,0.1); }
+#chat-box { height:300px; overflow-y:scroll; border:1px solid #ccc; padding:10px; margin-bottom:10px; text-align:left; }
+#chat-box p { margin:5px 0; }
+footer { text-align:center; padding:20px; background:#1a73e8; color:white; }
+</style>
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body>
+
+<header>
+    <div class="logo"><img src="https://via.placeholder.com/150x50?text=Logo" alt="StudyClix Clone Logo"></div>
+    <nav>
+        <ul>
+            <li><a href="#">Home</a></li>
+            <li><a href="#level-section">JC / LC</a></li>
+            <li><a href="#papers-section">Past Papers</a></li>
+            <li><a href="#chat-container">Chat</a></li>
+        </ul>
+    </nav>
+</header>
+
+<main>
+<section class="hero">
+    <h1>Learn Smarter, Not Harder</h1>
+    <p>Interactive quizzes, past papers, and chat for JC & LC students!</p>
+    <button onclick="document.querySelector('#level-section').scrollIntoView({behavior:'smooth'})">Start Learning</button>
+</section>
+
+<section class="select-level" id="level-section">
+    <h2>Select Your Level</h2>
+    <button onclick="selectLevel('JC')">Junior Cycle (JC)</button>
+    <button onclick="selectLevel('LC')">Leaving Cert (LC)</button>
+</section>
+
+<section class="subjects" id="subjects-section">
+    <h2>Choose a Subject</h2>
+    <div class="subject-list">
+        <div class="subject-card" onclick="startQuiz('math')">Mathematics</div>
+        <div class="subject-card" onclick="startQuiz('english')">English</div>
+        <div class="subject-card" onclick="startQuiz('irish')">Irish</div>
+        <div class="subject-card" onclick="startQuiz('science')">Science</div>
+        <div class="subject-card" onclick="startQuiz('history')">History</div>
+    </div>
+</section>
+
+<section class="quiz-section" id="quiz-container">
+    <h2 id="quiz-title"></h2>
+    <p id="question-text"></p>
+    <div id="options"></div>
+</section>
+
+<section id="score-container">
+    <h2>Your Score:</h2>
+    <p id="final-score"></p>
+    <button onclick="location.reload()">Try Another Quiz</button>
+</section>
+
+<section class="pastpapers" id="papers-section">
+    <h2>Past Papers</h2>
+    <div class="pastpapers-list">
+        <div class="paper-card"><a href="https://example.com/jc-math.pdf" target="_blank">JC Maths</a></div>
+        <div class="paper-card"><a href="https://example.com/jc-english.pdf" target="_blank">JC English</a></div>
+        <div class="paper-card"><a href="https://example.com/lc-math.pdf" target="_blank">LC Maths</a></div>
+        <div class="paper-card"><a href="https://example.com/lc-english.pdf" target="_blank">LC English</a></div>
+    </div>
+</section>
+
+<section id="chat-container">
+    <h2>Chat & Share Questions</h2>
+    <div id="chat-box"></div>
+    <input type="text" id="chat-input" placeholder="Type your message..." style="width:80%; padding:10px;">
+    <button onclick="sendMessage()">Send</button>
+</section>
+
+<footer>
+    <p>&copy; 2025 StudyClix Clone. All rights reserved.</p>
+</footer>
+
+<script>
+// ---------------- LEVEL ----------------
+let userLevel = '';
+function selectLevel(level){
+    userLevel = level;
+    alert(`You selected ${level}`);
+}
+
+// ---------------- QUIZ ----------------
+const quizzes = {
+    math: [
+        { question:"2+2=?", options:["3","4","5","6"], answer:"4" },
+        { question:"5×3=?", options:["15","20","10","8"], answer:"15" },
+        { question:"12÷4=?", options:["2","3","4","5"], answer:"3" }
+    ],
+    english: [
+        { question:"Synonym of 'Happy'?", options:["Sad","Joyful","Angry","Tired"], answer:"Joyful" },
+        { question:"Antonym of 'Hot'?", options:["Warm","Cold","Boiling","Fire"], answer:"Cold" },
+        { question:"Plural of 'Child'?", options:["Childs","Children","Childes","Childer"], answer:"Children" }
+    ],
+    irish: [
+        { question:"Irish for 'Hello'?", options:["Dia Dhuit","Slán","Fáilte","Go raibh maith agat"], answer:"Dia Dhuit" },
+        { question:"Irish for 'Thank you'?", options:["Fáilte","Go raibh maith agat","Slán","Dia Dhuit"], answer:"Go raibh maith agat" }
+    ],
+    science: [
+        { question:"Water formula?", options:["H2O","CO2","O2","NaCl"], answer:"H2O" }
+    ],
+    history: [
+        { question:"Year of 1916 Rising?", options:["1914","1916","1922","1918"], answer:"1916" }
+    ]
+};
+
+let currentQuiz=[], currentQuestionIndex=0, score=0;
+
+function startQuiz(subject){
+    if(userLevel==='') { alert('Please select your level (JC or LC) first!'); return; }
+    currentQuiz = quizzes[subject];
+    currentQuestionIndex=0; score=0;
+    document.getElementById('quiz-title').textContent=`${userLevel} ${subject.charAt(0).toUpperCase()+subject.slice(1)} Quiz`;
+    document.getElementById('subjects-section').style.display='none';
+    document.getElementById('quiz-container').style.display='block';
+    showQuestion();
+}
+
+function showQuestion(){
+    const q=currentQuiz[currentQuestionIndex];
+    document.getElementById('question-text').textContent=q.question;
+    const optionsDiv=document.getElementById('options');
+    optionsDiv.innerHTML='';
+    q.options.forEach(opt=>{
+        const btn=document.createElement('button');
+        btn.textContent=opt; btn.className='option-btn';
+        btn.onclick=()=> selectAnswer(opt);
+        optionsDiv.appendChild(btn);
+    });
+}
+
+function selectAnswer(selected){
+    if(selected===currentQuiz[currentQuestionIndex].answer) score++;
+    currentQuestionIndex++;
+    if(currentQuestionIndex<currentQuiz.length) showQuestion();
+    else showScore();
+}
+
+function showScore(){
+    document.getElementById('quiz-container').style.display='none';
+    document.getElementById('score-container').style.display='block';
+    document.getElementById('final-score').textContent=`${score} out of ${currentQuiz.length}`;
+}
+
+// ---------------- CHAT ----------------
+// Firebase config (replace with your Firebase project's config)
+const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID
